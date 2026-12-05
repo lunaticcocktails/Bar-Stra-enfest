@@ -29,6 +29,11 @@
         .btn-connect { background: #3182ce; color: white; border: none; width: 100%; padding: 14px; border-radius: 8px; font-weight: bold; font-size: 1rem; cursor: pointer; }
         
         #app-content { display: none; max-width: 900px; margin: 0 auto; }
+        .event-header-bar { background:#1a202c; color:white; padding:10px; font-weight:bold; border-radius:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap: wrap; gap: 8px; }
+        .btn-pfand-toggle { border: none; padding: 6px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: bold; cursor: pointer; color: white; }
+        .pfand-on { background: var(--pfand-color); }
+        .pfand-off { background: #4a5568; border: 1px solid #718096; }
+
         .nav { display: flex; gap: 8px; margin-bottom: 15px; }
         .nav button { flex: 1; padding: 12px 5px; border: 1px solid var(--border-color); border-radius: 10px; font-weight: bold; font-size: 0.9rem; cursor: pointer; background: white; color: #4a5568; }
         .nav button.active { background: #1a202c; color: white; border-color: #1a202c; }
@@ -112,9 +117,13 @@
     <!-- EVENT SELECTION SCREEN -->
     <div id="event-screen" class="setup-container" style="display:none; max-width: 600px;">
         <div class="setup-title">🌴 Event auswählen oder erstellen</div>
-        <div class="form-group" style="display:flex; gap:8px; margin-bottom:20px;">
+        <div class="form-group" style="display:flex; gap:8px; margin-bottom:10px;">
             <input type="text" id="new-event-name" placeholder="z.B. Strassenfest Juli 2026" style="flex:2;">
             <button class="btn-connect" style="flex:1; padding:0;" onclick="createNewEvent()">➕ Neu</button>
+        </div>
+        <div style="margin-bottom:20px; display:flex; align-items:center; gap:8px; background:#edf2f7; padding:10px; border-radius:8px;">
+            <input type="checkbox" id="new-event-pfand" checked style="width:20px; height:20px;">
+            <label for="new-event-pfand" style="font-weight:600; font-size:0.9rem; cursor:pointer;">Neues Event mit Becherpfand (+2,00 €) starten</label>
         </div>
         <label style="font-weight:bold; font-size:0.9rem; display:block; margin-bottom:10px;">Bestehende Events:</label>
         <div id="event-list-container"></div>
@@ -122,9 +131,12 @@
 
     <!-- MAIN APP CONTENT -->
     <div id="app-content">
-        <div style="background:#1a202c; color:white; padding:10px; text-align:center; font-weight:bold; border-radius:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+        <div class="event-header-bar">
             <span>📍 Event: <span id="active-event-title-display">---</span></span>
-            <button onclick="backToEventSelection()" style="background:#4a5568; color:white; border:none; padding:4px 8px; border-radius:4px; font-size:0.8rem; cursor:pointer;">Event wechseln</button>
+            <div style="display:flex; gap:6px;">
+                <button id="btn-pfand-status" class="btn-pfand-toggle pfand-on" onclick="openPfandToggleModal()">🥤 Mit Pfand (+2€)</button>
+                <button onclick="backToEventSelection()" style="background:#4a5568; color:white; border:none; padding:6px 10px; border-radius:6px; font-size:0.8rem; cursor:pointer; font-weight:bold;">Event wechseln</button>
+            </div>
         </div>
 
         <div class="nav">
@@ -137,10 +149,15 @@
         <div id="view-kasse" class="view active">
             <div id="dynamic-menu-content"></div>
 
-            <h3>Pfand-Ausgleich</h3>
-            <div class="grid">
-                <button class="btn btn-pfand" onclick="addPfandReturn()">Becher zurück: 1x Pfand abziehen (-2,00 €)</button>
-                <button class="btn btn-reset" onclick="clearBasket()">❌ Reset</button>
+            <div id="pfand-section">
+                <h3>Pfand-Ausgleich</h3>
+                <div class="grid">
+                    <button class="btn btn-pfand" onclick="addPfandReturn()">Becher zurück: 1x Pfand abziehen (-2,00 €)</button>
+                    <button class="btn btn-reset" onclick="clearBasket()">❌ Reset</button>
+                </div>
+            </div>
+            <div id="no-pfand-reset-section" style="display:none; margin-bottom:15px;">
+                <button class="btn btn-reset" style="width:100%; min-height:50px;" onclick="clearBasket()">❌ Warenkorb leeren</button>
             </div>
 
             <div class="kassen-footer">
@@ -159,7 +176,7 @@
                 </div>
                 <div id="add-drink-form" style="display:none; background:#f7fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:10px;">
                     <div class="form-group"><label>Name</label><input type="text" id="new-name" placeholder="z.B. Mojito"></div>
-                    <div class="form-group"><label>Basispreis (€ ohne Pfand)</label><input type="number" step="0.5" id="new-price" placeholder="8"></div>
+                    <div class="form-group"><label>Verkaufspreis (€ Endpreis für Gast)</label><input type="number" step="0.5" id="new-price" placeholder="z.B. 8"></div>
                     <div class="form-group"><label>Kategorie</label>
                         <select id="new-cat">
                             <option value="alk">Cocktail (mit Alk)</option>
@@ -174,6 +191,17 @@
         </div>
 
         <!-- POPUP MODALS -->
+        <div id="pfand-toggle-modal" class="modal">
+            <div class="modal-content">
+                <h3 style="margin-top:0; border-left-color:var(--pfand-color);">🥤 Pfand-Modus umschalten?</h3>
+                <p id="pfand-toggle-text" style="font-size:0.95rem; color:#4a5568; line-height:1.4; margin-bottom:20px;"></p>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-submit" style="background:#718096; font-size:1rem; padding:12px; flex:1;" onclick="closePfandToggleModal()">Abbrechen</button>
+                    <button class="btn-submit" style="background:var(--pfand-color); font-size:1rem; padding:12px; flex:1;" onclick="confirmTogglePfand()">Umschalten</button>
+                </div>
+            </div>
+        </div>
+
         <div id="reset-menu-modal" class="modal">
             <div class="modal-content">
                 <h3 style="margin-top:0; border-left-color:var(--danger-color);">⚠️ Menü zurücksetzen?</h3>
@@ -255,10 +283,22 @@
 
     <script>
         const PFAND_WERT = 2.0;
-        let supabaseClient = null; let currentEvent = "";
+        let supabaseClient = null; let currentEvent = ""; let usePfand = true;
         let menuProducts = []; let basketList = []; let pfandReturnsCount = 0;
         let currentOrders = []; let allHistoryOrders = []; let globalTransactions = [];
         let selectedPayType = 'bar'; let activeSelectedBasketIndex = null;
+
+        function getActivePfand() { return usePfand ? PFAND_WERT : 0; }
+
+        function getEventPfandSettings() {
+            try { return JSON.parse(localStorage.getItem("event_pfand_settings") || "{}"); }
+            catch(e) { return {}; }
+        }
+        function saveEventPfandSetting(eventName, isEnabled) {
+            let settings = getEventPfandSettings();
+            settings[eventName] = isEnabled;
+            localStorage.setItem("event_pfand_settings", JSON.stringify(settings));
+        }
 
         document.addEventListener("DOMContentLoaded", () => {
             const savedUrl = localStorage.getItem("supabase_url"); const savedKey = localStorage.getItem("supabase_key");
@@ -283,10 +323,12 @@
             const container = document.getElementById('event-list-container');
             if(events.size === 0) { container.innerHTML = `<p style="color:#718096; font-style:italic;">Keine Events vorhanden.</p>`; return; }
             container.innerHTML = "";
+            let settings = getEventPfandSettings();
             events.forEach(evt => {
+                let pfandBadge = settings[evt] === false ? " (Ohne Pfand)" : "";
                 container.innerHTML += `
                     <div class="event-row" id="evt-row-${btoa(evt).replace(/=/g,'')}">
-                        <button class="event-card-btn" onclick="selectEvent('${evt}')">🎉 ${evt} <span>Öffnen ➡️</span></button>
+                        <button class="event-card-btn" onclick="selectEvent('${evt}')">🎉 ${evt}<small style="color:#718096; font-weight:normal;">${pfandBadge}</small> <span>Öffnen ➡️</span></button>
                         <button class="btn-row-delete" onclick="deleteEventFromList('${evt}')">🗑️ Löschen</button>
                     </div>`;
             });
@@ -297,6 +339,9 @@
             try {
                 await supabaseClient.from('cocktail_orders').delete().eq('category', eventName);
                 await supabaseClient.from('cocktail_transactions').delete().eq('category', eventName);
+                let settings = getEventPfandSettings();
+                delete settings[eventName];
+                localStorage.setItem("event_pfand_settings", JSON.stringify(settings));
                 alert("Event erfolgreich gelöscht!");
                 loadEventList();
             } catch (e) { alert("Fehler beim Löschen: " + e.message); }
@@ -304,13 +349,58 @@
 
         function createNewEvent() {
             let name = document.getElementById('new-event-name').value.trim();
-            if(!name) return; selectEvent(name);
+            if(!name) return;
+            let withPfand = document.getElementById('new-event-pfand').checked;
+            saveEventPfandSetting(name, withPfand);
+            document.getElementById('new-event-name').value = "";
+            selectEvent(name);
         }
 
         function selectEvent(name) {
-            currentEvent = name; document.getElementById('active-event-title-display').innerText = name;
-            document.getElementById('event-screen').style.display = "none"; document.getElementById('app-content').style.display = "block";
+            currentEvent = name;
+            let settings = getEventPfandSettings();
+            usePfand = settings[name] !== undefined ? settings[name] : true;
+            document.getElementById('active-event-title-display').innerText = name;
+            document.getElementById('event-screen').style.display = "none";
+            document.getElementById('app-content').style.display = "block";
+            updatePfandUI();
             startRealtimeSync(); loadData();
+        }
+
+        function updatePfandUI() {
+            const btn = document.getElementById('btn-pfand-status');
+            if (usePfand) {
+                btn.innerText = "🥤 Mit Pfand (+2€)";
+                btn.className = "btn-pfand-toggle pfand-on";
+                document.getElementById('pfand-section').style.display = 'block';
+                document.getElementById('no-pfand-reset-section').style.display = 'none';
+            } else {
+                btn.innerText = "🚫 Ohne Pfand";
+                btn.className = "btn-pfand-toggle pfand-off";
+                document.getElementById('pfand-section').style.display = 'none';
+                document.getElementById('no-pfand-reset-section').style.display = 'block';
+                pfandReturnsCount = 0;
+            }
+            renderKassenMenuGrid();
+            renderAdminEditList();
+            updateKassenDisplay();
+        }
+
+        function openPfandToggleModal() {
+            const textEl = document.getElementById('pfand-toggle-text');
+            if (usePfand) {
+                textEl.innerHTML = `Möchtest du für das Event <b>"${currentEvent}"</b> auf <b>OHNE Pfand</b> umschalten? Es werden dann keine 2,00 € Becherpfand mehr auf die Getränke aufgeschlagen.`;
+            } else {
+                textEl.innerHTML = `Möchtest du für das Event <b>"${currentEvent}"</b> auf <b>MIT Pfand (+2,00 €)</b> umschalten? Auf alle Getränke werden dann wieder 2,00 € Becherpfand aufgeschlagen.`;
+            }
+            document.getElementById('pfand-toggle-modal').style.display = 'flex';
+        }
+        function closePfandToggleModal() { document.getElementById('pfand-toggle-modal').style.display = 'none'; }
+        function confirmTogglePfand() {
+            usePfand = !usePfand;
+            saveEventPfandSetting(currentEvent, usePfand);
+            closePfandToggleModal();
+            updatePfandUI();
         }
 
         function backToEventSelection() { document.getElementById('app-content').style.display = "none"; document.getElementById('event-screen').style.display = "block"; loadEventList(); }
@@ -323,23 +413,31 @@
         function renderKassenMenuGrid() {
             const categories = { alk: "Cocktails (mit Alkohol)", af: "Cocktails (Alkoholfrei)", wein: "Weine & Schorle" };
             const colors = { alk: "btn-alk", af: "btn-free", wein: "btn-wine" }; let html = "";
+            let pfand = getActivePfand();
             for (let cat in categories) {
                 let items = menuProducts.filter(p => p.category === cat); if(items.length === 0) continue;
                 html += `<h3>${categories[cat]}</h3><div class="grid">`;
-                items.forEach(p => { html += `<button class="btn ${colors[cat]}" onclick="addChipToBasket('${p.name}', ${p.price}, '${p.category}')">${p.name}<span class="price">${p.price+PFAND_WERT}€</span></button>`; });
+                items.forEach(p => { html += `<button class="btn ${colors[cat]}" onclick="addChipToBasket('${p.name}', ${p.price}, '${p.category}')">${p.name}<span class="price">${p.price + pfand}€</span></button>`; });
                 html += `</div>`;
             }
             document.getElementById('dynamic-menu-content').innerHTML = html;
         }
 
         function renderAdminEditList() {
-            let html = ""; menuProducts.forEach(p => { html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:4px; border-bottom:1px solid #eee;"><span><b>${p.name}</b> (${p.price}€)</span><button class="btn-delete" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteMenuProduct(${p.id})">🗑️ Leer</button></div>`; });
+            let html = "";
+            let pfand = getActivePfand();
+            menuProducts.forEach(p => { html += `<div style="display:flex; justify-content:space-between; align-items:center; padding:4px; border-bottom:1px solid #eee;"><span><b>${p.name}</b> (${p.price + pfand}€)</span><button class="btn-delete" style="padding:2px 6px; font-size:0.75rem;" onclick="deleteMenuProduct(${p.id})">🗑️ Leer</button></div>`; });
             document.getElementById('edit-list-container').innerHTML = html;
         }
 
         async function saveNewDrink() {
-            let name = document.getElementById('new-name').value.trim(); let price = parseFloat(document.getElementById('new-price').value); let category = document.getElementById('new-cat').value;
-            if(!name || isNaN(price)) return; await supabaseClient.from('cocktail_menu').insert([{ name, price, category }]);
+            let name = document.getElementById('new-name').value.trim();
+            let endPrice = parseFloat(document.getElementById('new-price').value);
+            let category = document.getElementById('new-cat').value;
+            if(!name || isNaN(endPrice)) return;
+            // Zieht den aktuell aktiven Pfand ab, damit der angezeigte Endpreis exakt dem eingegebenen Preis entspricht
+            let basePrice = Math.max(0, endPrice - getActivePfand());
+            await supabaseClient.from('cocktail_menu').insert([{ name, price: basePrice, category }]);
             document.getElementById('new-name').value = ""; document.getElementById('new-price').value = ""; document.getElementById('add-drink-form').style.display='none'; loadMenuFromDatabase();
         }
         async function deleteMenuProduct(id) { await supabaseClient.from('cocktail_menu').delete().eq('id', id); loadMenuFromDatabase(); }
@@ -385,9 +483,10 @@
 
         function updateKassenDisplay() {
             const container = document.getElementById('basket-preview-list'); container.innerHTML = ""; let total = 0;
+            let pfand = getActivePfand();
             basketList.forEach((item, index) => {
-                let discP = item.price * (1 - item.discount / 100); total += discP + PFAND_WERT;
-                container.innerHTML += `<div class="basket-item-chip" onclick="openItemModal(${index})">${item.name}${item.discount>0?' (-'+item.discount+'%)':''} <b>${(discP+PFAND_WERT).toFixed(1)}€</b></div>`;
+                let discP = item.price * (1 - item.discount / 100); total += discP + pfand;
+                container.innerHTML += `<div class="basket-item-chip" onclick="openItemModal(${index})">${item.name}${item.discount>0?' (-'+item.discount+'%)':''} <b>${(discP+pfand).toFixed(1)}€</b></div>`;
             });
             total -= (pfandReturnsCount * PFAND_WERT);
             if(pfandReturnsCount > 0) container.innerHTML += `<div class="basket-item-chip" style="background:#feebc8; color:#c05621;" onclick="pfandReturnsCount--; updateKassenDisplay();">↩️ -${pfandReturnsCount}x Pfand</div>`;
@@ -399,8 +498,16 @@
         function setItemDiscount(p) { if(activeSelectedBasketIndex!==null) { basketList[activeSelectedBasketIndex].discount = p; updateKassenDisplay(); closeItemModal(); } }
         function removeItemFromBasket() { if(activeSelectedBasketIndex!==null) { basketList.splice(activeSelectedBasketIndex, 1); updateKassenDisplay(); closeItemModal(); } }
 
+        function getCurrentBasketTotal() {
+            let total = 0;
+            let pfand = getActivePfand();
+            basketList.forEach(i => total += (i.price * (1 - i.discount/100)) + pfand);
+            total -= (pfandReturnsCount * PFAND_WERT);
+            return total;
+        }
+
         function openPayModal() {
-            let total = 0; basketList.forEach(i => total += (i.price * (1 - i.discount/100)) + PFAND_WERT); total -= (pfandReturnsCount * PFAND_WERT);
+            let total = getCurrentBasketTotal();
             document.getElementById('modal-solltotal').innerText = total.toFixed(2).replace('.', ',') + " €"; document.getElementById('input-isttotal').value = total; document.getElementById('input-gegeben').value = "";
             setPayType('bar'); document.getElementById('pay-modal').style.display = 'flex';
         }
@@ -408,7 +515,7 @@
         function setPayType(type) { selectedPayType = type; document.getElementById('group-gegeben').style.display = type === 'bar' ? 'block' : 'none'; calculateChange(); }
 
         function calculateChange() {
-            let total = 0; basketList.forEach(i => total += (i.price * (1 - i.discount/100)) + PFAND_WERT); total -= (pfandReturnsCount * PFAND_WERT);
+            let total = getCurrentBasketTotal();
             let ist = parseFloat(document.getElementById('input-isttotal').value) || total; let gegeben = parseFloat(document.getElementById('input-gegeben').value) || ist;
             let out = `Trinkgeld: ${(Math.max(0, ist - total)).toFixed(2).replace('.', ',')} €`;
             if (selectedPayType === 'bar') out += `<br>Wechselgeld: ${(Math.max(0, gegeben - ist)).toFixed(2).replace('.', ',')} €`;
@@ -417,7 +524,8 @@
 
         async function submitOrder() {
             const btn = document.getElementById('submit-btn'); btn.disabled = true;
-            let totalSoll = 0; basketList.forEach(i => totalSoll += (i.price * (1 - i.discount/100)) + PFAND_WERT); totalSoll -= (pfandReturnsCount * PFAND_WERT);
+            let totalSoll = getCurrentBasketTotal();
+            let pfand = getActivePfand();
             let istTotal = parseFloat(document.getElementById('input-isttotal').value) || totalSoll; let tip = Math.max(0, istTotal - totalSoll);
             try {
                 let tempOrderId = Date.now(); const orderItemsText = []; let mainCategory = 'alk';
@@ -429,8 +537,8 @@
                 basketList.forEach(item => {
                     let discP = item.price * (1 - item.discount / 100);
                     transactionRows.push({
-                        order_id: tempOrderId, item_name: item.name, quantity: 1, item_price: discP, pfand_collected: PFAND_WERT, pfand_returned: 0,
-                        total_brutto: discP + PFAND_WERT, payment_type: selectedPayType, tip_amount: basketList.length > 0 ? (tip / basketList.length) : tip, category: currentEvent, status: item.discount.toString()
+                        order_id: tempOrderId, item_name: item.name, quantity: 1, item_price: discP, pfand_collected: pfand, pfand_returned: 0,
+                        total_brutto: discP + pfand, payment_type: selectedPayType, tip_amount: basketList.length > 0 ? (tip / basketList.length) : tip, category: currentEvent, status: item.discount.toString()
                     });
                 });
                 if (pfandReturnsCount > 0) transactionRows.push({ order_id: tempOrderId, item_name: "⚠️ Reine Pfandrückgabe", quantity: pfandReturnsCount, item_price: 0, pfand_collected: 0, pfand_returned: pfandReturnsCount * PFAND_WERT, total_brutto: -(pfandReturnsCount * PFAND_WERT), payment_type: selectedPayType, tip_amount: 0, category: currentEvent, status: "0" });
