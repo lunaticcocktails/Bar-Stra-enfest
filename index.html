@@ -155,7 +155,7 @@
                 <h4 style="margin:0 0 10px 0; color:#4a5568;">⚙️ Menü-Verwaltung</h4>
                 <div class="grid" style="grid-template-columns:1fr 1fr; gap:5px; margin-bottom:10px;">
                     <button class="btn-discount" onclick="document.getElementById('add-drink-form').style.display='block'">➕ Hinzufügen</button>
-                    <button class="btn-discount" style="background:#edf2f7;" onclick="loadDefaultMenuSetup()">Reset auf Standard-Preise</button>
+                    <button class="btn-discount" style="background:#edf2f7;" onclick="openResetMenuModal()">Reset auf Standard-Preise</button>
                 </div>
                 <div id="add-drink-form" style="display:none; background:#f7fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0; margin-bottom:10px;">
                     <div class="form-group"><label>Name</label><input type="text" id="new-name" placeholder="z.B. Mojito"></div>
@@ -174,6 +174,19 @@
         </div>
 
         <!-- POPUP MODALS -->
+        <div id="reset-menu-modal" class="modal">
+            <div class="modal-content">
+                <h3 style="margin-top:0; border-left-color:var(--danger-color);">⚠️ Menü zurücksetzen?</h3>
+                <p style="font-size:0.95rem; color:#4a5568; line-height:1.4; margin-bottom:20px;">
+                    Bist du sicher? Alle eigens hinzugefügten Drinks und Preisänderungen werden gelöscht und durch die Standard-Preise ersetzt.
+                </p>
+                <div style="display:flex; gap:10px;">
+                    <button class="btn-submit" style="background:#718096; font-size:1rem; padding:12px; flex:1;" onclick="closeResetMenuModal()">Abbrechen</button>
+                    <button class="btn-submit" id="btn-confirm-menu-reset" style="background:var(--danger-color); font-size:1rem; padding:12px; flex:1;" onclick="confirmLoadDefaultMenuSetup()">Zurücksetzen</button>
+                </div>
+            </div>
+        </div>
+
         <div id="item-modal" class="modal">
             <div class="modal-content">
                 <h3 id="item-modal-title" style="margin-top:0; border-left-color:#dd6b20;">Drink bearbeiten</h3>
@@ -331,14 +344,33 @@
         }
         async function deleteMenuProduct(id) { await supabaseClient.from('cocktail_menu').delete().eq('id', id); loadMenuFromDatabase(); }
 
-        async function loadDefaultMenuSetup() {
-            await supabaseClient.from('cocktail_menu').delete().neq('name', '---');
-            const defaults = [
-                { name: 'Espresso Martini', price: 8, category: 'alk' }, { name: 'Japanese Trad. Fizz', price: 8, category: 'alk' }, { name: 'Paloma', price: 8, category: 'alk' },
-                { name: 'Japanese Fizz (AF)', price: 8, category: 'af' }, { name: 'Paloma (AF)', price: 8, category: 'af' }, { name: 'Rosmarin Pfirsich Spritz', price: 8, category: 'af' },
-                { name: 'Weißwein 0.1l', price: 4, category: 'wein' }, { name: 'Weißwein 0.2l', price: 5, category: 'wein' }, { name: 'Rotwein 0.1l', price: 4, category: 'wein' }, { name: 'Rotwein 0.2l', price: 5, category: 'wein' }, { name: 'Weinschorle 0.4l', price: 6, category: 'wein' }
-            ];
-            await supabaseClient.from('cocktail_menu').insert(defaults); loadMenuFromDatabase();
+        function openResetMenuModal() {
+            document.getElementById('reset-menu-modal').style.display = 'flex';
+        }
+        function closeResetMenuModal() {
+            document.getElementById('reset-menu-modal').style.display = 'none';
+        }
+
+        async function confirmLoadDefaultMenuSetup() {
+            const btn = document.getElementById('btn-confirm-menu-reset');
+            btn.disabled = true;
+            btn.innerText = "Wird geladen...";
+            try {
+                await supabaseClient.from('cocktail_menu').delete().neq('name', '---');
+                const defaults = [
+                    { name: 'Espresso Martini', price: 8, category: 'alk' }, { name: 'Japanese Trad. Fizz', price: 8, category: 'alk' }, { name: 'Paloma', price: 8, category: 'alk' },
+                    { name: 'Japanese Fizz (AF)', price: 8, category: 'af' }, { name: 'Paloma (AF)', price: 8, category: 'af' }, { name: 'Rosmarin Pfirsich Spritz', price: 8, category: 'af' },
+                    { name: 'Weißwein 0.1l', price: 4, category: 'wein' }, { name: 'Weißwein 0.2l', price: 5, category: 'wein' }, { name: 'Rotwein 0.1l', price: 4, category: 'wein' }, { name: 'Rotwein 0.2l', price: 5, category: 'wein' }, { name: 'Weinschorle 0.4l', price: 6, category: 'wein' }
+                ];
+                await supabaseClient.from('cocktail_menu').insert(defaults);
+                await loadMenuFromDatabase();
+                closeResetMenuModal();
+            } catch (e) {
+                alert("Fehler beim Zurücksetzen: " + e.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Zurücksetzen";
+            }
         }
 
         function switchView(viewName) {
